@@ -1,8 +1,8 @@
 import {
     findAllServices, findOrdersByCustomer, findOrder,
-    persistenceUpdateOrder, findCustomer, findService, getMaxOrderId,
+    persistenceUpdateOrder, findCustomer
+    , findService, getMaxOrderId,
     persistenceCreateOrder
-
 } from "./Persistence.js";
 
 
@@ -121,15 +121,15 @@ export async function calculateOrderTotal(order) {
     let minimumOrderAdjustment = 0
     let adjustedServiceCharge = subtotal
 
-    if (subtotal < 25) {
-        minimumOrderAdjustment = 25 - subtotal
-        adjustedServiceCharge = 25
+    if (subtotal < Number(process.env.MINIMUM_ORDER_CHARGE)) {
+        minimumOrderAdjustment = Number(process.env.MINIMUM_ORDER_CHARGE) - subtotal
+        adjustedServiceCharge = Number(process.env.MINIMUM_ORDER_CHARGE)
     }
 
     let deliveryCharge = 0
 
-    if (subtotal < 50) {
-        deliveryCharge = 10
+    if (subtotal < Number(process.env.FREE_DELIVERY_THRESHOLD)) {
+        deliveryCharge = Number(process.env.DELIVERY_CHARGE)
     }
 
     let finalTotal = adjustedServiceCharge + deliveryCharge
@@ -201,4 +201,4 @@ export async function getOrderServiceDetails(order) {
     }
 
     return serviceDetails
-} 
+}

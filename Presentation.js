@@ -1,3 +1,4 @@
+import "dotenv/config"
 import PromptSync from "prompt-sync"
 import {
     BusinessShowServices,
