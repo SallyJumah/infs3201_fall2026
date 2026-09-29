@@ -2,15 +2,25 @@ import {
     findAllServices, findOrdersByCustomer, findOrder,
     persistenceUpdateOrder, findCustomer, findService, getMaxOrderId,
     persistenceCreateOrder
-    
+
 } from "./Persistence.js";
 
 
+/**
+ * Gets all available laundry services.
+ * @returns {Promise<Array>} The available laundry services.
+ */
 export async function BusinessShowServices() {
     let services = await findAllServices()
     return services
 }
 
+/**
+ * Updates the status of an order.
+ * @param {string} orderId The order ID.
+ * @param {string} newStatus The new order status.
+ * @returns {Promise<Object|string>} The updated order or an error code.
+ */
 export async function businessUpdateOrderStatus(orderId, newStatus) {
     let currentOrder = await findOrder(orderId)
     const validStatuses = ['Received', 'Washing', 'Ready', 'Delivered']
@@ -39,6 +49,12 @@ export async function businessUpdateOrderStatus(orderId, newStatus) {
 }
 
 
+/**
+ * Creates a new laundry order.
+ * @param {string} customerId The customer ID.
+ * @param {Array} items The order items.
+ * @returns {Promise<Object|string>} The new order or an error code.
+ */
 export async function businessCreateNewOrder(customerId, items) {
     let customer = await findCustomer(customerId)
 
@@ -84,28 +100,105 @@ export async function businessCreateNewOrder(customerId, items) {
 }
 
 
+/**
+ * Calculates the pricing details for an order.
+ * @param {Object} order The order to calculate pricing for.
+ * @returns {Promise<Object>} The subtotal, adjustment, delivery charge, and final total.
+ */
 export async function calculateOrderTotal(order) {
     let services = await findAllServices()
-    let total = 0
-        for (let item of order.items) {
-            let serviceId = item.serviceId
-            let quantity = item.quantity
+    let subtotal = 0
 
-            for (let service of services) {
-                if (service.serviceId === serviceId) {
-                    total = total + service.price * quantity
-                    break
-
-                }
+    for (let item of order.items) {
+        for (let service of services) {
+            if (service.serviceId === item.serviceId) {
+                subtotal = subtotal + service.price * item.quantity
+                break
             }
-
         }
-        return total
-
     }
 
-    export async function BusinessViewCustomerOrders(customerId) {
+    let minimumOrderAdjustment = 0
+    let adjustedServiceCharge = subtotal
+
+    if (subtotal < 25) {
+        minimumOrderAdjustment = 25 - subtotal
+        adjustedServiceCharge = 25
+    }
+
+    let deliveryCharge = 0
+
+    if (subtotal < 50) {
+        deliveryCharge = 10
+    }
+
+    let finalTotal = adjustedServiceCharge + deliveryCharge
+
+    return {
+        subtotal: subtotal,
+        minimumOrderAdjustment: minimumOrderAdjustment,
+        deliveryCharge: deliveryCharge,
+        finalTotal: finalTotal
+    }
+}
+
+/**
+ * Gets all orders belonging to a customer.
+ * @param {string} customerId The customer ID.
+ * @returns {Promise<Array>} The customer's orders.
+ */
+export async function BusinessViewCustomerOrders(customerId) {
     let custOrders = await findOrdersByCustomer(customerId)
     return custOrders
 }
-    
+
+/**
+ * Finds an order by order ID.
+ * @param {string} orderId The order ID.
+ * @returns {Promise<Object|string>} The order or an error code.
+ */
+export async function BusinessViewOrder(orderId) {
+    let order = await findOrder(orderId)
+
+    if (order === null) {
+        return "ORDER_NOT_FOUND"
+    }
+
+    return order
+}
+
+/**
+ * Finds a customer by customer ID.
+ * @param {string} customerId The customer ID.
+ * @returns {Promise<Object|null>} The customer or null.
+ */
+export async function BusinessFindCustomer(customerId) {
+    return await findCustomer(customerId)
+}
+
+/**
+ * Gets service details and line totals for an order.
+ * @param {Object} order The order to get service details for.
+ * @returns {Promise<Array>} The service details for the order.
+ */
+export async function getOrderServiceDetails(order) {
+    let services = await findAllServices()
+    let serviceDetails = []
+
+    for (let item of order.items) {
+        for (let service of services) {
+            if (service.serviceId === item.serviceId) {
+                serviceDetails.push({
+                    serviceId: service.serviceId,
+                    serviceName: service.serviceName,
+                    quantity: item.quantity,
+                    unitPrice: service.price,
+                    lineTotal: service.price * item.quantity
+                })
+                break
+            }
+        }
+    }
+
+    return serviceDetails
+} 

@@ -5,25 +5,41 @@ import {
     businessUpdateOrderStatus,
     businessCreateNewOrder,
     calculateOrderTotal,
+    getOrderServiceDetails,
+    BusinessViewOrder,
+    BusinessFindCustomer
 } from "./Business.js"
 
 let prompt = PromptSync()
 
+/**
+ * Displays the main menu and gets the user's choice.
+ * @returns {Promise<string>} The user's menu choice.
+ */
 async function showMenu() {
     console.log("1. Show laundry services")
     console.log("2. View customer orders")
     console.log("3. Update order status")
     console.log("4. Create new order")
-    console.log("5. Exit")
+    console.log("5. View invoice ")
+    console.log("6. Exit")
 
     let ch = prompt("Enter your choice: ")
     return ch
 }
 
+/**
+ * Displays all available laundry services.
+ * @returns {Promise<Array>} The available laundry services.
+ */
 async function showServices() {
     return BusinessShowServices()
 }
 
+/**
+ * Displays the orders for a customer.
+ * @returns {Promise<void>} No return value.
+ */
 async function viewCustomerOrders() {
     let customerId = prompt("Enter customer ID: ")
 
@@ -51,11 +67,15 @@ async function viewCustomerOrders() {
             orders[i].orderId.padEnd(11) +
             orders[i].orderDate.padEnd(26) +
             orders[i].status.padEnd(12) +
-            total.toFixed(2).padEnd(8)
+            total.finalTotal.toFixed(2).padEnd(8)
         )
     }
 }
 
+/**
+ * Updates the status of an order.
+ * @returns {Promise<void>} No return value.
+ */
 async function updateOrderStatus() {
     let orderId = prompt("Enter order ID to update: ")
 
@@ -87,6 +107,10 @@ async function updateOrderStatus() {
     console.log("Order status updated")
 }
 
+/**
+ * Creates a new laundry order.
+ * @returns {Promise<void>} No return value.
+ */
 async function createNewOrder() {
     let customerId = prompt("Enter customer ID: ")
     let result = await businessCreateNewOrder(customerId, [])
@@ -146,9 +170,61 @@ async function createNewOrder() {
     console.log("Order " + result.orderId + " created")
 }
 
+/**
+ * Displays the invoice details for an order.
+ * @returns {Promise<void>} No return value.
+ */
+async function viewInvoice() {
+    let orderId = prompt("Enter order ID: ")
+
+    let order = await BusinessViewOrder(orderId)
+
+    if (order === "ORDER_NOT_FOUND") {
+        console.log("Order not found.")
+        return
+    }
+
+    let customer = await BusinessFindCustomer(order.customerId)
+
+    if (customer === null) {
+        console.log("Customer not found.")
+        return
+    }
+
+    let pricing = await calculateOrderTotal(order)
+    let serviceDetails = await getOrderServiceDetails(order)
+
+    console.log("\nInvoice")
+    console.log("Order ID: " + order.orderId)
+    console.log("Order Date: " + order.orderDate)
+    console.log("Status: " + order.status)
+    console.log("Customer: " + customer.name)
+
+    console.log("\nService")
+    console.log("Service ID    Quantity    Unit Price    Line Total")
+
+    for (let service of serviceDetails) {
+        console.log(
+            service.serviceId.padEnd(14) +
+            String(service.quantity).padEnd(12) +
+            service.unitPrice.toFixed(2).padEnd(14) +
+            service.lineTotal.toFixed(2)
+        )
+    }
+
+    console.log("\nSubtotal: " + pricing.subtotal.toFixed(2))
+    console.log(
+        "Minimum order adjustment: " +
+        pricing.minimumOrderAdjustment.toFixed(2)
+    )
+    console.log("Delivery charge: " + pricing.deliveryCharge.toFixed(2))
+    console.log("Final total: " + pricing.finalTotal.toFixed(2))
+}
+
+
 let choice
 
-while (choice !== "5") {
+while (choice !== "6") {
     choice = await showMenu()
 
     if (choice === "1") {
@@ -163,12 +239,13 @@ while (choice !== "5") {
     } else if (choice === "4") {
         await createNewOrder()
 
-    } else if (choice === "5") {
+    } else if (choice === '5') {
+        await viewInvoice()
+    } else if(choice === '6'){
         console.log("Goodbye!")
-
-    } else {
+    }
+    else {
         console.log("Invalid choice!")
     }
+    
 }
-
-console.log("Goodbye!")
