@@ -1,17 +1,26 @@
 {
-  "name": "web2-assignment2",
+  "name": "assignment2-base",
   "version": "1.0.0",
-  "description": "",
-  "main": "Assignment1.js",
+  "description": "The following indexes were created in MongoDB Compass:",
+  "main": "Business.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SallyJumah/infs3201_fall2026.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
+  "bugs": {
+    "url": "https://github.com/SallyJumah/infs3201_fall2026/issues"
+  },
+  "homepage": "https://github.com/SallyJumah/infs3201_fall2026#readme",
   "dependencies": {
-    "dotenv": "^18.0.4",
+    "dotenv": "^18.0.9",
+    "mongodb": "^7.7.0",
     "prompt-sync": "^4.2.0"
   }
 }

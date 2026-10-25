@@ -34,7 +34,20 @@ async function showMenu() {
  * @returns {Promise<Array>} The available laundry services.
  */
 async function showServices() {
-    return BusinessShowServices()
+    let services = await BusinessShowServices()
+
+    console.log("\nLaundry Services:")
+    console.log("Service ID Service                    Unit    Price")
+    console.log("---------- ------------------------- ------- -------")
+
+    for (let service of services) {
+        console.log(
+            service.serviceId.padEnd(11) +
+            service.name.padEnd(26) +
+            service.unit.padEnd(8) +
+            service.price.toFixed(2).padStart(7)
+        )
+    }
 }
 
 /**

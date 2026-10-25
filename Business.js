@@ -190,7 +190,7 @@ export async function getOrderServiceDetails(order) {
             if (service.serviceId === item.serviceId) {
                 serviceDetails.push({
                     serviceId: service.serviceId,
-                    serviceName: service.serviceName,
+                    serviceName: service.name,
                     quantity: item.quantity,
                     unitPrice: service.price,
                     lineTotal: service.price * item.quantity
