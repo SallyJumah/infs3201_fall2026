@@ -1,7 +1,7 @@
 {
-  "name": "assignment2-base",
+  "name": "assignment3-sallyjumah60308653",
   "version": "1.0.0",
-  "description": "The following indexes were created in MongoDB Compass:",
+  "description": "- Sally Jumah\r - 60308653\r - Section:3",
   "main": "Business.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -20,7 +20,8 @@
   "homepage": "https://github.com/SallyJumah/infs3201_fall2026#readme",
   "dependencies": {
     "dotenv": "^18.0.9",
-    "mongodb": "^7.7.0",
-    "prompt-sync": "^4.2.0"
+    "express": "^5.3.0",
+    "express-handlebars": "^9.0.4",
+    "mongodb": "^7.7.0"
   }
 }

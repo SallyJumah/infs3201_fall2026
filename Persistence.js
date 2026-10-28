@@ -70,3 +70,8 @@ export async function getMaxOrderId() {
 
     return Number(order.orderId.slice(1))
 }
+
+export async function findAllOrders() {
+    const database = await connectToDatabase();
+    return await database.collection("orders").find({}).toArray();
+}

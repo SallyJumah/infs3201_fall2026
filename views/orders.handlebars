@@ -1,0 +1,23 @@
+<h1>Order Summary</h1>
+
+<table>
+    <tr>
+        <th>Order ID</th>
+        <th>Customer</th>
+        <th>Date</th>
+        <th>Status</th>
+        <th>Action</th>
+    </tr>
+
+    {{#each orders}}
+        <tr>
+            <td>{{this.orderId}}</td>
+            <td>{{this.customerName}}</td>
+            <td>{{this.orderDate}}</td>
+            <td class="{{this.status}}">{{this.status}}</td>
+            <td>
+                <a href="/orders/{{this.orderId}}/update">Update status</a>
+            </td>
+        </tr>
+    {{/each}}
+</table>

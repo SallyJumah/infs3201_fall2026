@@ -2,7 +2,8 @@ import {
     findAllServices, findOrdersByCustomer, findOrder,
     persistenceUpdateOrder, findCustomer
     , findService, getMaxOrderId,
-    persistenceCreateOrder
+    persistenceCreateOrder,
+    findAllOrders
 } from "./Persistence.js";
 
 
@@ -202,3 +203,47 @@ export async function getOrderServiceDetails(order) {
 
     return serviceDetails
 }
+
+/**
+ * Gets all orders for a customer and calculates the total for each order.
+ * @param {string} customerId The customer ID.
+ * @returns {Promise<Array>} The customer's orders with their totals.
+ */
+
+export async function BusinessCustomerOrdersWithTotal(customerId) {
+    let orders = await BusinessViewCustomerOrders(customerId);
+    let ordersWithTotal = [];
+
+    for (let order of orders) {
+        let price = await calculateOrderTotal(order);
+
+        ordersWithTotal.push({
+            ...order,
+            total: price.finalTotal
+        });
+    }
+
+    return ordersWithTotal;
+}
+
+
+/**
+ * Gets all orders and adds each customer's name.
+ * @returns {Promise<Array>} All orders with customer names.
+ */
+export async function BusinessViewAllOrders() {
+    let orders = await findAllOrders();
+
+    for (let order of orders) {
+        let customer = await findCustomer(order.customerId);
+
+        if (customer) {
+            order.customerName = customer.name;
+        } else {
+            order.customerName = "Unknown Customer";
+        }
+    }
+
+    return orders;
+}
+

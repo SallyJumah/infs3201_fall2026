@@ -1,0 +1,77 @@
+
+body {
+    font-family: Arial, sans-serif;
+    margin: 20px;
+    background-color: #f5f5f5;
+}
+
+nav {
+    background-color: #fce4ec;
+    padding: 15px;
+    display: flex;
+    justify-content: center;
+    gap: 70px;
+}
+
+nav a {
+    color: black;
+    text-decoration: none;
+}
+
+nav a:hover {
+    text-decoration: underline;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th, td {
+    border: 1px solid black;
+    padding: 8px;
+    text-align: left;
+}
+
+th {
+    background-color: #eee;
+}
+
+input, select, button {
+    padding: 6px;
+    margin: 5px 0;
+}
+
+.status-pending {
+    background-color: yellow;
+}
+
+.status-processing {
+    background-color: lightblue;
+}
+
+.status-completed {
+    background-color: lightgreen;
+}
+
+.status-cancelled {
+    background-color: lightcoral;
+}
+
+
+.Received {
+    background-color: lightblue;
+}
+
+.Washing {
+    background-color: lightyellow;
+}
+
+.Ready {
+    background-color: lightgreen;
+}
+
+.Delivered {
+    background-color: lightpink;
+}
+

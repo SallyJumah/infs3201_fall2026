@@ -1,0 +1,17 @@
+<h1>Search results</h1>
+
+{{#if customer}}
+    <p>Name: {{customer.name}}</p>
+
+    <h3>Orders:</h3>
+    <ul>
+        {{#each orders}}
+            <li>
+                {{this.orderId}}, {{this.orderDate}},
+                {{this.status}}, total: {{this.total}}
+            </li>
+        {{/each}}
+    </ul>
+{{else}}
+    <p>Customer not found.</p>
+{{/if}}

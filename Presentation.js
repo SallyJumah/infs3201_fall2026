@@ -1,265 +1,99 @@
 import "dotenv/config"
-import PromptSync from "prompt-sync"
-import {
-    BusinessShowServices,
-    BusinessViewCustomerOrders,
-    businessUpdateOrderStatus,
-    businessCreateNewOrder,
-    calculateOrderTotal,
-    getOrderServiceDetails,
-    BusinessViewOrder,
-    BusinessFindCustomer
-} from "./Business.js"
+import * as business from "./Business.js"
+import express from "express"
+import {engine} from "express-handlebars"
 
-let prompt = PromptSync()
 
-/**
- * Displays the main menu and gets the user's choice.
- * @returns {Promise<string>} The user's menu choice.
- */
-async function showMenu() {
-    console.log("1. Show laundry services")
-    console.log("2. View customer orders")
-    console.log("3. Update order status")
-    console.log("4. Create new order")
-    console.log("5. View invoice ")
-    console.log("6. Exit")
+const app = express();
+const port = 8000;
 
-    let ch = prompt("Enter your choice: ")
-    return ch
-}
+app.engine('handlebars', engine());
+app.set('view engine', 'handlebars');
+app.set('views', './views');
 
-/**
- * Displays all available laundry services.
- * @returns {Promise<Array>} The available laundry services.
- */
-async function showServices() {
-    let services = await BusinessShowServices()
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static('public'));
 
-    console.log("\nLaundry Services:")
-    console.log("Service ID Service                    Unit    Price")
-    console.log("---------- ------------------------- ------- -------")
 
-    for (let service of services) {
-        console.log(
-            service.serviceId.padEnd(11) +
-            service.name.padEnd(26) +
-            service.unit.padEnd(8) +
-            service.price.toFixed(2).padStart(7)
-        )
-    }
-}
+app.get("/", (req, res)=>{
+    res.render('landing')
 
-/**
- * Displays the orders for a customer.
- * @returns {Promise<void>} No return value.
- */
-async function viewCustomerOrders() {
-    let customerId = prompt("Enter customer ID: ")
+})
 
-    let orders = await BusinessViewCustomerOrders(customerId)
 
-    while (orders === null) {
-        console.log("Customer does not exist!")
-        customerId = prompt("Enter customer ID: ")
-        orders = await BusinessViewCustomerOrders(customerId)
+
+app.get('/customer', (req, res) => {
+    res.render('customer');
+});
+
+app.get('/find-results', async (req, res) => {
+    const customerId = req.query.customerId;
+
+    const customer = await business.BusinessFindCustomer(customerId);
+
+    if (!customer) {
+        return res.render('find-results', {
+            message: 'Customer not found.'
+        });
     }
 
-    if (orders.length === 0) {
-        console.log("This customer has no orders!")
-        return
-    }
+    const orders = await business.BusinessCustomerOrdersWithTotal(customerId);
 
-    console.log("Orders for " + customerId)
-    console.log("Order ID    Order Date                Status    Total")
-    console.log("----------  ------------------------  --------  --------")
+    res.render('find-results', {
+        customer: customer,
+        orders: orders
+    });
+});
 
-    for (let i = 0; i < orders.length; i++) {
-        let total = await calculateOrderTotal(orders[i])
 
-        console.log(
-            orders[i].orderId.padEnd(11) +
-            orders[i].orderDate.padEnd(26) +
-            orders[i].status.padEnd(12) +
-            total.finalTotal.toFixed(2).padEnd(8)
-        )
-    }
-}
+app.get('/services', async (req, res) => {
+    const services = await business.BusinessShowServices();
 
-/**
- * Updates the status of an order.
- * @returns {Promise<void>} No return value.
- */
-async function updateOrderStatus() {
-    let orderId = prompt("Enter order ID to update: ")
+    res.render('services', {
+        services: services
+    });
+});
 
-    let order = await businessUpdateOrderStatus(orderId)
 
-    while (order === "ORDER_NOT_FOUND") {
-        console.log("Order does not exist!")
-        orderId = prompt("Enter order ID to update: ")
-        order = await businessUpdateOrderStatus(orderId)
-    }
+app.get('/orders', async (req, res) => {
+    const orders = await business.BusinessViewAllOrders();
 
-    let newStatus = prompt("Enter the new status: ")
-    let result = await businessUpdateOrderStatus(orderId, newStatus)
+    res.render('orders', {
+        orders: orders
+    });
+});
 
-    while (
-        result === "INVALID_STATUS" ||
-        result === "INVALID_STATUS_CHANGE"
-    ) {
-        if (result === "INVALID_STATUS") {
-            console.log("Invalid status!")
-        } else {
-            console.log("Status cannot be moved backwards or stay the same!")
-        }
 
-        newStatus = prompt("Enter the new status: ")
-        result = await businessUpdateOrderStatus(orderId, newStatus)
-    }
-
-    console.log("Order status updated")
-}
-
-/**
- * Creates a new laundry order.
- * @returns {Promise<void>} No return value.
- */
-async function createNewOrder() {
-    let customerId = prompt("Enter customer ID: ")
-    let result = await businessCreateNewOrder(customerId, [])
-
-    while (result === "CUSTOMER_NOT_FOUND") {
-        console.log("Customer does not exist!")
-        customerId = prompt("Enter customer ID: ")
-        result = await businessCreateNewOrder(customerId, [])
-    }
-
-    let serviceId = prompt("Enter service ID: ")
-
-    let items = []
-    items.push({
-        serviceId: serviceId,
-        quantity: 1
-    })
-
-    result = await businessCreateNewOrder(customerId, items)
-
-    while (result === "SERVICE_NOT_FOUND") {
-        console.log("Service does not exist!")
-        serviceId = prompt("Enter service ID: ")
-
-        items = []
-        items.push({
-            serviceId: serviceId,
-            quantity: 1
-        })
-
-        result = await businessCreateNewOrder(customerId, items)
-    }
-
-    let quantity = Number(prompt("Enter quantity: "))
-
-    items = []
-    items.push({
-        serviceId: serviceId,
-        quantity: quantity
-    })
-
-    result = await businessCreateNewOrder(customerId, items)
-
-    while (result === "INVALID_QUANTITY") {
-        console.log("Invalid quantity!")
-        quantity = Number(prompt("Enter quantity: "))
-
-        items = []
-        items.push({
-            serviceId: serviceId,
-            quantity: quantity
-        })
-
-        result = await businessCreateNewOrder(customerId, items)
-    }
-
-    console.log("Order " + result.orderId + " created")
-}
-
-/**
- * Displays the invoice details for an order.
- * @returns {Promise<void>} No return value.
- */
-async function viewInvoice() {
-    let orderId = prompt("Enter order ID: ")
-
-    let order = await BusinessViewOrder(orderId)
+app.get('/orders/:id/update', async (req, res) => {
+    const orderId = req.params.id;
+    const order = await business.BusinessViewOrder(orderId);
 
     if (order === "ORDER_NOT_FOUND") {
-        console.log("Order not found.")
-        return
+        return res.send("Order not found");
     }
 
-    let customer = await BusinessFindCustomer(order.customerId)
+    res.render('update_status', {
+        order: order,
+        statuses: ['Received', 'Washing', 'Ready', 'Delivered']
+    });
+});
 
-    if (customer === null) {
-        console.log("Customer not found.")
-        return
+app.post('/orders/:id/update', async (req, res) => {
+    const orderId = req.params.id;
+    const newStatus = req.body.status;
+
+    const result = await business.businessUpdateOrderStatus(orderId, newStatus);
+
+    if (result === "INVALID_STATUS" || result === "INVALID_STATUS_CHANGE") {
+        return res.send("Invalid State");
     }
 
-    let pricing = await calculateOrderTotal(order)
-    let serviceDetails = await getOrderServiceDetails(order)
-
-    console.log("\nInvoice")
-    console.log("Order ID: " + order.orderId)
-    console.log("Order Date: " + order.orderDate)
-    console.log("Status: " + order.status)
-    console.log("Customer: " + customer.name)
-
-    console.log("\nService")
-    console.log("Service ID    Quantity    Unit Price    Line Total")
-
-    for (let service of serviceDetails) {
-        console.log(
-            service.serviceId.padEnd(14) +
-            String(service.quantity).padEnd(12) +
-            service.unitPrice.toFixed(2).padEnd(14) +
-            service.lineTotal.toFixed(2)
-        )
+    if (result === "ORDER_NOT_FOUND") {
+        return res.send("Order not found");
     }
 
-    console.log("\nSubtotal: " + pricing.subtotal.toFixed(2))
-    console.log(
-        "Minimum order adjustment: " +
-        pricing.minimumOrderAdjustment.toFixed(2)
-    )
-    console.log("Delivery charge: " + pricing.deliveryCharge.toFixed(2))
-    console.log("Final total: " + pricing.finalTotal.toFixed(2))
-}
+    res.redirect('/orders');
+});
 
 
-let choice
-
-while (choice !== "6") {
-    choice = await showMenu()
-
-    if (choice === "1") {
-        await showServices()
-
-    } else if (choice === "2") {
-        await viewCustomerOrders()
-
-    } else if (choice === "3") {
-        await updateOrderStatus()
-
-    } else if (choice === "4") {
-        await createNewOrder()
-
-    } else if (choice === '5') {
-        await viewInvoice()
-    } else if(choice === '6'){
-        console.log("Goodbye!")
-    }
-    else {
-        console.log("Invalid choice!")
-    }
-    
-}
+app.listen(port)
