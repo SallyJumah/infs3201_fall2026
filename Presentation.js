@@ -37,7 +37,7 @@ app.get('/find-results', async (req, res) => {
         });
     }
 
-    const orders = await business.BusinessCustomerOrdersWithTotal(customer.customerId);
+    const orders = await business.BusinessCustomerOrdersWithTotal(customer._id);
 
     res.render('find-results', {
         customer: customer,

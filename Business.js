@@ -1,7 +1,7 @@
 import {
     findAllServices, findOrdersByCustomer, findOrder,
     persistenceUpdateOrder, findCustomer
-    , findService, getMaxOrderId,
+    , findService,
     persistenceCreateOrder,
     findAllOrders,
     findCustomerbyPhone
@@ -57,48 +57,43 @@ export async function businessUpdateOrderStatus(orderId, newStatus) {
  * @param {Array} items The order items.
  * @returns {Promise<Object|string>} The new order or an error code.
  */
+
 export async function businessCreateNewOrder(customerId, items) {
-    let customer = await findCustomer(customerId)
+    let customer = await findCustomer(customerId);
 
     if (customer === null) {
-        return "CUSTOMER_NOT_FOUND"
+        return "CUSTOMER_NOT_FOUND";
     }
 
+    let newItems = [];
+
     for (let i = 0; i < items.length; i++) {
-        let service = await findService(items[i].serviceId)
+        let service = await findService(items[i].serviceId);
 
         if (service === null) {
-            return "SERVICE_NOT_FOUND"
+            return "SERVICE_NOT_FOUND";
         }
 
         if (items[i].quantity <= 0 || isNaN(items[i].quantity)) {
-            return "INVALID_QUANTITY"
+            return "INVALID_QUANTITY";
         }
+
+        newItems.push({
+            service_id: service._id,
+            quantity: items[i].quantity
+        });
     }
 
-    let maxId = await getMaxOrderId()
-    let newOrderId = maxId + 1
-
-    let orderId = "O" + String(newOrderId).padStart(3, "0")
-    let orderDate = new Date().toISOString().split("T")[0]
+    let orderDate = new Date().toISOString().split("T")[0];
 
     let newOrder = {
-        orderId: orderId,
-        customerId: customerId,
+        customer_id: customer._id,
         orderDate: orderDate,
         status: "Received",
-        items: []
-    }
+        items: newItems
+    };
 
-    for (let i = 0; i < items.length; i++) {
-        newOrder.items.push({
-            serviceId: items[i].serviceId,
-            quantity: items[i].quantity
-        })
-    }
-
-    await persistenceCreateOrder(newOrder)
-    return newOrder
+    return await persistenceCreateOrder(newOrder);
 }
 
 
@@ -113,7 +108,7 @@ export async function calculateOrderTotal(order) {
 
     for (let item of order.items) {
         for (let service of services) {
-            if (service.serviceId === item.serviceId) {
+            if (service._id.equals(item.service_Id) ) {
                 subtotal = subtotal + service.price * item.quantity
                 break
             }
@@ -190,9 +185,9 @@ export async function getOrderServiceDetails(order) {
 
     for (let item of order.items) {
         for (let service of services) {
-            if (service.serviceId === item.serviceId) {
+            if (service._id.equals(item.service_id) ) {
                 serviceDetails.push({
-                    serviceId: service.serviceId,
+                    serviceId: service._id,
                     serviceName: service.name,
                     quantity: item.quantity,
                     unitPrice: service.price,
@@ -237,7 +232,7 @@ export async function BusinessViewAllOrders() {
     let orders = await findAllOrders();
 
     for (let order of orders) {
-        let customer = await findCustomer(order.customerId);
+        let customer = await findCustomer(order.customer_id);
 
         if (customer) {
             order.customerName = customer.name;

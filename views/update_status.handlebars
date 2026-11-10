@@ -1,9 +1,9 @@
 <h1>Update Order Status</h1>
 
-<p>Order ID: {{order.orderId}}</p>
+<p>Order ID: {{order._id}}</p>
 <p>Current Status: {{order.status}}</p>
 
-<form action="/orders/{{order.orderId}}/update" method="POST">
+<form action="/orders/{{order._id}}/update" method="POST">
     <label for="status">New Status:</label>
 
     <select name="status" id="status" required>

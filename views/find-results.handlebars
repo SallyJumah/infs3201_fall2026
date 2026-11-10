@@ -7,7 +7,7 @@
     <ul>
         {{#each orders}}
             <li>
-                {{this.orderId}}, {{this.orderDate}},
+                {{this._id}}, {{this.orderDate}},
                 {{this.status}}, total: {{this.total}}
             </li>
         {{/each}}

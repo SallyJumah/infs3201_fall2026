@@ -11,12 +11,12 @@
 
     {{#each orders}}
         <tr>
-            <td>{{this.orderId}}</td>
+            <td>{{this._id}}</td>
             <td>{{this.customerName}}</td>
             <td>{{this.orderDate}}</td>
             <td class="{{this.status}}">{{this.status}}</td>
             <td>
-                <a href="/orders/{{this.orderId}}/update">Update status</a>
+                <a href="/orders/{{this._id}}/update">Update status</a>
             </td>
         </tr>
     {{/each}}
