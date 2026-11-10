@@ -3,7 +3,8 @@ import {
     persistenceUpdateOrder, findCustomer
     , findService, getMaxOrderId,
     persistenceCreateOrder,
-    findAllOrders
+    findAllOrders,
+    findCustomerbyPhone
 } from "./Persistence.js";
 
 
@@ -177,6 +178,7 @@ export async function BusinessFindCustomer(customerId) {
     return await findCustomer(customerId)
 }
 
+
 /**
  * Gets service details and line totals for an order.
  * @param {Object} order The order to get service details for.
@@ -246,4 +248,17 @@ export async function BusinessViewAllOrders() {
 
     return orders;
 }
+
+/**
+ * Finds customer by phone 
+ * @param {string} phone the customer phone
+ * @returns {promise<object|null} the customer or null
+ */
+
+export async function businessFindCustomerByPhone(phone){
+    let customer= await findCustomerbyPhone(phone)
+    return customer
+
+}
+
 

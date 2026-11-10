@@ -27,9 +27,9 @@ app.get('/customer', (req, res) => {
 });
 
 app.get('/find-results', async (req, res) => {
-    const customerId = req.query.customerId;
+    const phone = req.query.phone;
 
-    const customer = await business.BusinessFindCustomer(customerId);
+    const customer = await business.businessFindCustomerByPhone(phone)
 
     if (!customer) {
         return res.render('find-results', {
@@ -37,7 +37,7 @@ app.get('/find-results', async (req, res) => {
         });
     }
 
-    const orders = await business.BusinessCustomerOrdersWithTotal(customerId);
+    const orders = await business.BusinessCustomerOrdersWithTotal(customer.customerId);
 
     res.render('find-results', {
         customer: customer,

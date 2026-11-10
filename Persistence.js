@@ -14,6 +14,12 @@ export async function findCustomer(customerId) {
     return await database.collection("customers").findOne({ customerId: customerId })
 }
 
+export async function findCustomerbyPhone(phone){
+    const database = await connectToDatabase()
+    return await database.collection("customers").findOne({ phone: phone })
+
+}
+
 export async function findService(serviceId) {
     const database = await connectToDatabase()
     return await database.collection("services").findOne({ serviceId: serviceId })
