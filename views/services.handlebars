@@ -1,15 +1,15 @@
 <h1>Service List</h1>
 
-<table>
+<table border="1">
     <tr>
-        <th>Service Name</th>
+        <th>Item</th>
         <th>Price</th>
     </tr>
 
     {{#each services}}
-        <tr>
-            <td>{{this.name}}</td>
-            <td>{{this.price}}</td>
-        </tr>
+    <tr>
+        <td>{{this.name}}</td>
+        <td>{{this.price}}</td>
+    </tr>
     {{/each}}
 </table>

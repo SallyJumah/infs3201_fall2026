@@ -30,8 +30,27 @@ app.use(async (req, res, next) => {
         return res.redirect("/login");
     }
 
+    res.locals.role = sessionData.role;
+    res.locals.email = sessionData.email;
+    res.locals.isCustomer = sessionData.role === "customer";
+    res.locals.isStaff = sessionData.role === "staff";
+
     next();
 });
+
+function requireStaff(req, res, next) {
+    if (!res.locals.isStaff) {
+        return res.status(403).send("Access denied");
+    }
+    next();
+}
+
+function requireCustomer(req, res, next) {
+    if (!res.locals.isCustomer) {
+        return res.status(403).send("Access denied");
+    }
+    next();
+}
 
 app.get("/", async (req, res) => {
     const sessionId = req.cookies.session;
@@ -41,15 +60,19 @@ app.get("/", async (req, res) => {
         return res.redirect("/login");
     }
 
+    if (sessionData.role === "customer") {
+        return res.redirect("/dashboard");
+    }
+
     return res.render("landing");
 });
 
 
-app.get('/customer', (req, res) => {
+app.get('/customer', requireStaff, (req, res) => {
     res.render('customer');
 });
 
-app.get('/find-results', async (req, res) => {
+app.get('/find-results', requireStaff, async (req, res) => {
     const phone = req.query.phone;
 
     const customer = await business.businessFindCustomerByPhone(phone)
@@ -78,7 +101,16 @@ app.get('/services', async (req, res) => {
 });
 
 
-app.get('/orders', async (req, res) => {
+app.get('/dashboard', requireCustomer, async (req, res) => {
+    const orders = await business.BusinessGetCustomerDashboardOrders(res.locals.email);
+
+    res.render('dashboard', {
+    orders: orders
+});
+});
+
+
+app.get('/orders', requireStaff, async (req, res) => {
     const orders = await business.BusinessViewAllOrders();
 
     res.render('orders', {
@@ -87,7 +119,7 @@ app.get('/orders', async (req, res) => {
 });
 
 
-app.get('/orders/:id/update', async (req, res) => {
+app.get('/orders/:id/update', requireStaff, async (req, res) => {
     const orderId = req.params.id;
     const order = await business.BusinessViewOrder(orderId);
 
@@ -101,7 +133,7 @@ app.get('/orders/:id/update', async (req, res) => {
     });
 });
 
-app.post('/orders/:id/update', async (req, res) => {
+app.post('/orders/:id/update', requireStaff, async (req, res) => {
     const orderId = req.params.id;
     const newStatus = req.body.status;
 
@@ -154,6 +186,12 @@ app.post("/login", async (req, res) => {
         expires: result.expiry,
         sameSite: "lax"
     });
+
+    const loggedInSession = await session.getSessionData(result.sessionId);
+
+    if (loggedInSession && loggedInSession.role === "customer") {
+        return res.redirect("/dashboard");
+    }
 
     res.redirect("/temporary");
 });

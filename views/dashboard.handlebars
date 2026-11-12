@@ -1,0 +1,19 @@
+<h1>Your Orders</h1>
+
+<table border="1">
+    <tr>
+        <th>Order ID</th>
+        <th>Date</th>
+        <th>Status</th>
+        <th>Total QAR</th>
+    </tr>
+
+    {{#each orders}}
+    <tr>
+        <td>{{this._id}}</td>
+        <td>{{this.orderDate}}</td>
+        <td>{{this.status}}</td>
+        <td>{{this.total}}</td>
+    </tr>
+    {{/each}}
+</table>

@@ -308,3 +308,18 @@ export async function BusinessLogin(email, password) {
 
     return sessionResult;
 }
+
+/**
+ * Gets the orders (with totals) belonging to the customer with the given email.
+ * @param {string} email the logged-in customer's email address
+ * @returns {Promise<Array>} the customer's orders with totals, or an empty array if the customer is not found
+ */
+export async function BusinessGetCustomerDashboardOrders(email) {
+    const customer = await findCustomerByEmail(email);
+
+    if (!customer) {
+        return [];
+    }
+
+    return await BusinessCustomerOrdersWithTotal(customer._id);
+}
