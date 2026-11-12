@@ -2,6 +2,8 @@ import "dotenv/config"
 import * as business from "./Business.js"
 import express from "express"
 import {engine} from "express-handlebars"
+import cookieParser from "cookie-parser";
+import * as session from "./Session.js";
 
 
 const app = express();
@@ -12,14 +14,35 @@ app.set('view engine', 'handlebars');
 app.set('views', './views');
 
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static('public'));
+app.use(cookieParser());
+app.use(express.static('public', { index: false }));
 
+app.use(async (req, res, next) => {
+    if (req.path === "/login") {
+        return next();
+    }
 
-app.get("/", (req, res)=>{
-    res.render('landing')
+    const sessionId = req.cookies.session;
+    const sessionData = sessionId ? await session.getSessionData(sessionId) : null;
 
-})
+    if (!sessionData) {
+        res.clearCookie("session");
+        return res.redirect("/login");
+    }
 
+    next();
+});
+
+app.get("/", async (req, res) => {
+    const sessionId = req.cookies.session;
+    const sessionData = sessionId ? await session.getSessionData(sessionId) : null;
+
+    if (!sessionData) {
+        return res.redirect("/login");
+    }
+
+    return res.render("landing");
+});
 
 
 app.get('/customer', (req, res) => {
@@ -94,6 +117,74 @@ app.post('/orders/:id/update', async (req, res) => {
 
     res.redirect('/orders');
 });
+
+
+/**
+ * Displays the login page
+ */
+app.get("/login", (req, res) => {
+    res.render("login", { layout: "loginMain" });
+});
+
+/**
+ * Authenticates the user and starts a session
+ */
+app.post("/login", async (req, res) => {
+    const email = req.body.email;
+    const password = req.body.password;
+
+    if (!email || !password) {
+        return res.render("login", {
+            layout: "loginMain",
+            error: "Email and password are required."
+        });
+    }
+
+    const result = await business.BusinessLogin(email, password);
+
+    if (!result) {
+        return res.render("login", {
+            layout: "loginMain",
+            error: "Invalid email or password."
+        });
+    }
+
+    res.cookie("session", result.sessionId, {
+        httpOnly: true,
+        expires: result.expiry,
+        sameSite: "lax"
+    });
+
+    res.redirect("/temporary");
+});
+
+
+app.get("/temporary", async (req, res) => {
+    const sessionId = req.cookies.session;
+    const sessionData = sessionId ? await session.getSessionData(sessionId) : null;
+
+    if (!sessionData) {
+        res.clearCookie("session");
+        return res.redirect("/login");
+    }
+
+    res.render("temporary", {
+        role: sessionData.role,
+        email: sessionData.email
+    });
+});
+
+app.get("/logout", async (req, res) => {
+    const sessionId = req.cookies.session;
+
+    if (sessionId) {
+        await session.endLoginSession(sessionId);
+    }
+
+    res.clearCookie("session");
+    res.redirect("/login");
+});
+
 
 
 app.listen(port)

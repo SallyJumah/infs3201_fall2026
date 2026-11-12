@@ -4,9 +4,11 @@ import {
     , findService,
     persistenceCreateOrder,
     findAllOrders,
-    findCustomerbyPhone
+    findCustomerbyPhone,
+    findCustomerByEmail,
+findStaffByEmail
 } from "./Persistence.js";
-
+import * as session from "./Session.js";
 
 /**
  * Gets all available laundry services.
@@ -108,7 +110,7 @@ export async function calculateOrderTotal(order) {
 
     for (let item of order.items) {
         for (let service of services) {
-            if (service._id.equals(item.service_Id) ) {
+            if (service._id.equals(item.service_id) ) {
                 subtotal = subtotal + service.price * item.quantity
                 break
             }
@@ -256,4 +258,53 @@ export async function businessFindCustomerByPhone(phone){
 
 }
 
+/**
+ * Authenticates a customer or staff user
+ * @param {string} email the user's email address
+ * @param {string} password the user's password
+ * @returns {Promise<object|null>} the authenticated user and role, or null if invalid
+ */
+export async function BusinessLoginCheck(email, password) {
 
+    const customer = await findCustomerByEmail(email);
+
+    if (customer && customer.password === password) {
+        return {
+            user: customer,
+            role: "customer"
+        };
+    }
+
+    const staff = await findStaffByEmail(email);
+
+    if (staff && staff.password === password) {
+        return {
+            user: staff,
+            role: "staff"
+        };
+    }
+
+    return null;
+}
+
+/**
+ * Authenticates a customer or staff user and starts a session
+ * @param {string} email the user's email address
+ * @param {string} password the user's password
+ * @returns {Promise<object|null>} the session details or null if login fails
+ */
+export async function BusinessLogin(email, password) {
+
+    const loginResult = await BusinessLoginCheck(email, password);
+
+    if (!loginResult) {
+        return null;
+    }
+
+    const sessionResult = await session.startSession({
+        email: email,
+        role: loginResult.role
+    });
+
+    return sessionResult;
+}

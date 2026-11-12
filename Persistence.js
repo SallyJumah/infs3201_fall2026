@@ -98,3 +98,85 @@ export async function findAllOrders() {
     const database = await connectToDatabase();
     return await database.collection("orders").find({}).toArray();
 }
+
+export async function findCustomerByEmail(email) {
+    const database = await connectToDatabase();
+
+    return await database.collection("customers").findOne({
+        email: email
+    });
+}
+
+export async function findStaffByEmail(email) {
+    const database = await connectToDatabase();
+
+    return await database.collection("staff_users").findOne({
+        email: email
+    });
+}
+
+
+/**
+ * Creates a new session record
+ * @param {string} sessionId the unique session identifier
+ * @param {Date} expiry the session expiration date
+ * @param {object} data the session data
+ * @returns {Promise<object>} the created session
+ */
+export async function createSession(sessionId, expiry, data) {
+    const database = await connectToDatabase();
+
+    const session = {
+        sessionId: sessionId,
+        expiry: expiry,
+        data: data
+    };
+
+    await database.collection("sessions").insertOne(session);
+
+    return session;
+}
+
+/**
+ * Finds a session by its identifier
+ * @param {string} sessionId the session identifier
+ * @returns {Promise<object|null>} the session or null
+ */
+export async function findSession(sessionId) {
+    const database = await connectToDatabase();
+
+    return await database.collection("sessions").findOne({
+        sessionId: sessionId
+    });
+}
+
+/**
+ * Deletes a session by its identifier
+ * @param {string} sessionId the session identifier
+ * @returns {Promise<void>}
+ */
+export async function deleteSession(sessionId) {
+    const database = await connectToDatabase();
+
+    await database.collection("sessions").deleteOne({
+        sessionId: sessionId
+    });
+}
+
+/**
+ * Creates indexes for session lookup and automatic expiry
+ * @returns {Promise<void>}
+ */
+export async function createSessionIndexes() {
+    const database = await connectToDatabase();
+
+    await database.collection("sessions").createIndex(
+        { sessionId: 1 },
+        { unique: true }
+    );
+
+    await database.collection("sessions").createIndex(
+        { expiry: 1 },
+        { expireAfterSeconds: 0 }
+    );
+}
