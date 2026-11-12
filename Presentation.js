@@ -34,6 +34,7 @@ app.use(async (req, res, next) => {
     res.locals.email = sessionData.email;
     res.locals.isCustomer = sessionData.role === "customer";
     res.locals.isStaff = sessionData.role === "staff";
+    res.locals.layout = sessionData.role === "staff" ? "staffMain" : "main";
 
     next();
 });
@@ -105,8 +106,8 @@ app.get('/dashboard', requireCustomer, async (req, res) => {
     const orders = await business.BusinessGetCustomerDashboardOrders(res.locals.email);
 
     res.render('dashboard', {
-    orders: orders
-});
+        orders: orders
+    });
 });
 
 
@@ -193,7 +194,7 @@ app.post("/login", async (req, res) => {
         return res.redirect("/dashboard");
     }
 
-    res.redirect("/temporary");
+    res.redirect("/orders");
 });
 
 
