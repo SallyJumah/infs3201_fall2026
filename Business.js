@@ -7,8 +7,8 @@ import {
     findCustomerbyPhone,
     findCustomerByEmail,
 findStaffByEmail
-} from "./Persistence.js";
-import * as session from "./Session.js";
+} from "./Persistence.js"
+import * as session from "./Session.js"
 
 /**
  * Gets all available laundry services.
@@ -61,41 +61,41 @@ export async function businessUpdateOrderStatus(orderId, newStatus) {
  */
 
 export async function businessCreateNewOrder(customerId, items) {
-    let customer = await findCustomer(customerId);
+    let customer = await findCustomer(customerId)
 
     if (customer === null) {
-        return "CUSTOMER_NOT_FOUND";
+        return "CUSTOMER_NOT_FOUND"
     }
 
-    let newItems = [];
+    let newItems = []
 
     for (let i = 0; i < items.length; i++) {
-        let service = await findService(items[i].serviceId);
+        let service = await findService(items[i].serviceId)
 
         if (service === null) {
-            return "SERVICE_NOT_FOUND";
+            return "SERVICE_NOT_FOUND"
         }
 
         if (items[i].quantity <= 0 || isNaN(items[i].quantity)) {
-            return "INVALID_QUANTITY";
+            return "INVALID_QUANTITY"
         }
 
         newItems.push({
             service_id: service._id,
             quantity: items[i].quantity
-        });
+        })
     }
 
-    let orderDate = new Date().toISOString().split("T")[0];
+    let orderDate = new Date().toISOString().split("T")[0]
 
     let newOrder = {
         customer_id: customer._id,
         orderDate: orderDate,
         status: "Received",
         items: newItems
-    };
+    }
 
-    return await persistenceCreateOrder(newOrder);
+    return await persistenceCreateOrder(newOrder)
 }
 
 
@@ -210,19 +210,19 @@ export async function getOrderServiceDetails(order) {
  */
 
 export async function BusinessCustomerOrdersWithTotal(customerId) {
-    let orders = await BusinessViewCustomerOrders(customerId);
-    let ordersWithTotal = [];
+    let orders = await BusinessViewCustomerOrders(customerId)
+    let ordersWithTotal = []
 
     for (let order of orders) {
-        let price = await calculateOrderTotal(order);
+        let price = await calculateOrderTotal(order)
 
         ordersWithTotal.push({
             ...order,
             total: price.finalTotal
-        });
+        })
     }
 
-    return ordersWithTotal;
+    return ordersWithTotal
 }
 
 
@@ -231,19 +231,19 @@ export async function BusinessCustomerOrdersWithTotal(customerId) {
  * @returns {Promise<Array>} All orders with customer names.
  */
 export async function BusinessViewAllOrders() {
-    let orders = await findAllOrders();
+    let orders = await findAllOrders()
 
     for (let order of orders) {
-        let customer = await findCustomer(order.customer_id);
+        let customer = await findCustomer(order.customer_id)
 
         if (customer) {
-            order.customerName = customer.name;
+            order.customerName = customer.name
         } else {
-            order.customerName = "Unknown Customer";
+            order.customerName = "Unknown Customer"
         }
     }
 
-    return orders;
+    return orders
 }
 
 /**
@@ -266,25 +266,25 @@ export async function businessFindCustomerByPhone(phone){
  */
 export async function BusinessLoginCheck(email, password) {
 
-    const customer = await findCustomerByEmail(email);
+    const customer = await findCustomerByEmail(email)
 
     if (customer && customer.password === password) {
         return {
             user: customer,
             role: "customer"
-        };
+        }
     }
 
-    const staff = await findStaffByEmail(email);
+    const staff = await findStaffByEmail(email)
 
     if (staff && staff.password === password) {
         return {
             user: staff,
             role: "staff"
-        };
+        }
     }
 
-    return null;
+    return null
 }
 
 /**
@@ -295,18 +295,18 @@ export async function BusinessLoginCheck(email, password) {
  */
 export async function BusinessLogin(email, password) {
 
-    const loginResult = await BusinessLoginCheck(email, password);
+    const loginResult = await BusinessLoginCheck(email, password)
 
     if (!loginResult) {
-        return null;
+        return null
     }
 
     const sessionResult = await session.startSession({
         email: email,
         role: loginResult.role
-    });
+    })
 
-    return sessionResult;
+    return sessionResult
 }
 
 /**
@@ -315,11 +315,11 @@ export async function BusinessLogin(email, password) {
  * @returns {Promise<Array>} the customer's orders with totals, or an empty array if the customer is not found
  */
 export async function BusinessGetCustomerDashboardOrders(email) {
-    const customer = await findCustomerByEmail(email);
+    const customer = await findCustomerByEmail(email)
 
     if (!customer) {
-        return [];
+        return []
     }
 
-    return await BusinessCustomerOrdersWithTotal(customer._id);
+    return await BusinessCustomerOrdersWithTotal(customer._id)
 }

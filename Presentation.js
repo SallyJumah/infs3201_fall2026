@@ -2,227 +2,240 @@ import "dotenv/config"
 import * as business from "./Business.js"
 import express from "express"
 import {engine} from "express-handlebars"
-import cookieParser from "cookie-parser";
-import * as session from "./Session.js";
+import cookieParser from "cookie-parser"
+import * as session from "./Session.js"
 
 
-const app = express();
-const port = 8000;
+const app = express()
+const port = 8000
 
-app.engine('handlebars', engine());
-app.set('view engine', 'handlebars');
-app.set('views', './views');
+app.engine('handlebars', engine())
+app.set('view engine', 'handlebars')
+app.set('views', './views')
 
-app.use(express.urlencoded({ extended: true }));
-app.use(cookieParser());
-app.use(express.static('public', { index: false }));
+app.use(express.urlencoded({ extended: true }))
+app.use(cookieParser())
+app.use(express.static('public', { index: false }))
 
 app.use(async (req, res, next) => {
     if (req.path === "/login") {
-        return next();
+        return next()
     }
 
-    const sessionId = req.cookies.session;
-    const sessionData = sessionId ? await session.getSessionData(sessionId) : null;
+    const sessionId = req.cookies.session
+    const sessionData = sessionId ? await session.getSessionData(sessionId) : null
 
     if (!sessionData) {
-        res.clearCookie("session");
-        return res.redirect("/login");
+        res.clearCookie("session")
+        return res.redirect("/login")
     }
 
-    res.locals.role = sessionData.role;
-    res.locals.email = sessionData.email;
-    res.locals.isCustomer = sessionData.role === "customer";
-    res.locals.isStaff = sessionData.role === "staff";
-    res.locals.layout = sessionData.role === "staff" ? "staffMain" : "main";
+    const newExpiry = await session.refreshSession(sessionId)
 
-    next();
-});
+    if (!newExpiry) {
+        res.clearCookie("session")
+        return res.redirect("/login")
+    }
+
+    res.cookie("session", sessionId, {
+        httpOnly: true,
+        expires: newExpiry,
+        sameSite: "lax"
+    })
+
+    res.locals.role = sessionData.role
+    res.locals.email = sessionData.email
+    res.locals.isCustomer = sessionData.role === "customer"
+    res.locals.isStaff = sessionData.role === "staff"
+    res.locals.layout = sessionData.role === "staff" ? "staffMain" : "main"
+
+    next()
+})
 
 function requireStaff(req, res, next) {
     if (!res.locals.isStaff) {
-        return res.status(403).send("Access denied");
+        return res.status(403).send("Access denied")
     }
-    next();
+    next()
 }
 
 function requireCustomer(req, res, next) {
     if (!res.locals.isCustomer) {
-        return res.status(403).send("Access denied");
+        return res.status(403).send("Access denied")
     }
-    next();
+    next()
 }
 
 app.get("/", async (req, res) => {
-    const sessionId = req.cookies.session;
-    const sessionData = sessionId ? await session.getSessionData(sessionId) : null;
+    const sessionId = req.cookies.session
+    const sessionData = sessionId ? await session.getSessionData(sessionId) : null
 
     if (!sessionData) {
-        return res.redirect("/login");
+        return res.redirect("/login")
     }
 
     if (sessionData.role === "customer") {
-        return res.redirect("/dashboard");
+        return res.redirect("/dashboard")
     }
 
-    return res.render("landing");
-});
+    return res.render("landing")
+})
 
 
 app.get('/customer', requireStaff, (req, res) => {
-    res.render('customer');
-});
+    res.render('customer')
+})
 
 app.get('/find-results', requireStaff, async (req, res) => {
-    const phone = req.query.phone;
+    const phone = req.query.phone
 
     const customer = await business.businessFindCustomerByPhone(phone)
 
     if (!customer) {
         return res.render('find-results', {
             message: 'Customer not found.'
-        });
+        })
     }
 
-    const orders = await business.BusinessCustomerOrdersWithTotal(customer._id);
+    const orders = await business.BusinessCustomerOrdersWithTotal(customer._id)
 
     res.render('find-results', {
         customer: customer,
         orders: orders
-    });
-});
+    })
+})
 
 
 app.get('/services', async (req, res) => {
-    const services = await business.BusinessShowServices();
+    const services = await business.BusinessShowServices()
 
     res.render('services', {
         services: services
-    });
-});
+    })
+})
 
 
 app.get('/dashboard', requireCustomer, async (req, res) => {
-    const orders = await business.BusinessGetCustomerDashboardOrders(res.locals.email);
+    const orders = await business.BusinessGetCustomerDashboardOrders(res.locals.email)
 
     res.render('dashboard', {
         orders: orders
-    });
-});
+    })
+})
 
 
 app.get('/orders', requireStaff, async (req, res) => {
-    const orders = await business.BusinessViewAllOrders();
+    const orders = await business.BusinessViewAllOrders()
 
     res.render('orders', {
         orders: orders
-    });
-});
+    })
+})
 
 
 app.get('/orders/:id/update', requireStaff, async (req, res) => {
-    const orderId = req.params.id;
-    const order = await business.BusinessViewOrder(orderId);
+    const orderId = req.params.id
+    const order = await business.BusinessViewOrder(orderId)
 
     if (order === "ORDER_NOT_FOUND") {
-        return res.send("Order not found");
+        return res.send("Order not found")
     }
 
     res.render('update_status', {
         order: order,
         statuses: ['Received', 'Washing', 'Ready', 'Delivered']
-    });
-});
+    })
+})
 
 app.post('/orders/:id/update', requireStaff, async (req, res) => {
-    const orderId = req.params.id;
-    const newStatus = req.body.status;
+    const orderId = req.params.id
+    const newStatus = req.body.status
 
-    const result = await business.businessUpdateOrderStatus(orderId, newStatus);
+    const result = await business.businessUpdateOrderStatus(orderId, newStatus)
 
     if (result === "INVALID_STATUS" || result === "INVALID_STATUS_CHANGE") {
-        return res.send("Invalid State");
+        return res.send("Invalid State")
     }
 
     if (result === "ORDER_NOT_FOUND") {
-        return res.send("Order not found");
+        return res.send("Order not found")
     }
 
-    res.redirect('/orders');
-});
+    res.redirect('/orders')
+})
 
 
 /**
  * Displays the login page
  */
 app.get("/login", (req, res) => {
-    res.render("login", { layout: "loginMain" });
-});
+    res.render("login", { layout: "loginMain" })
+})
 
 /**
  * Authenticates the user and starts a session
  */
 app.post("/login", async (req, res) => {
-    const email = req.body.email;
-    const password = req.body.password;
+    const email = req.body.email
+    const password = req.body.password
 
     if (!email || !password) {
         return res.render("login", {
             layout: "loginMain",
             error: "Email and password are required."
-        });
+        })
     }
 
-    const result = await business.BusinessLogin(email, password);
+    const result = await business.BusinessLogin(email, password)
 
     if (!result) {
         return res.render("login", {
             layout: "loginMain",
             error: "Invalid email or password."
-        });
+        })
     }
 
     res.cookie("session", result.sessionId, {
         httpOnly: true,
         expires: result.expiry,
         sameSite: "lax"
-    });
+    })
 
-    const loggedInSession = await session.getSessionData(result.sessionId);
+    const loggedInSession = await session.getSessionData(result.sessionId)
 
     if (loggedInSession && loggedInSession.role === "customer") {
-        return res.redirect("/dashboard");
+        return res.redirect("/dashboard")
     }
 
-    res.redirect("/orders");
-});
+    res.redirect("/orders")
+})
 
 
 app.get("/temporary", async (req, res) => {
-    const sessionId = req.cookies.session;
-    const sessionData = sessionId ? await session.getSessionData(sessionId) : null;
+    const sessionId = req.cookies.session
+    const sessionData = sessionId ? await session.getSessionData(sessionId) : null
 
     if (!sessionData) {
-        res.clearCookie("session");
-        return res.redirect("/login");
+        res.clearCookie("session")
+        return res.redirect("/login")
     }
 
     res.render("temporary", {
         role: sessionData.role,
         email: sessionData.email
-    });
-});
+    })
+})
 
 app.get("/logout", async (req, res) => {
-    const sessionId = req.cookies.session;
+    const sessionId = req.cookies.session
 
     if (sessionId) {
-        await session.endLoginSession(sessionId);
+        await session.endLoginSession(sessionId)
     }
 
-    res.clearCookie("session");
-    res.redirect("/login");
-});
+    res.clearCookie("session")
+    res.redirect("/login")
+})
 
 
 
