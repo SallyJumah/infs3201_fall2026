@@ -4,6 +4,7 @@ import express from "express"
 import {engine} from "express-handlebars"
 import cookieParser from "cookie-parser"
 import * as session from "./Session.js"
+import { generateInvoice } from "./Invoice.js"
 
 
 const app = express()
@@ -151,6 +152,12 @@ app.post('/orders/:id/update', requireStaff, async (req, res) => {
     const orderId = req.params.id
     const newStatus = req.body.status
 
+    const previousOrder = await business.BusinessViewOrder(orderId)
+
+    if (previousOrder === "ORDER_NOT_FOUND") {
+        return res.send("Order not found")
+    }
+
     const result = await business.businessUpdateOrderStatus(orderId, newStatus)
 
     if (result === "INVALID_STATUS" || result === "INVALID_STATUS_CHANGE") {
@@ -159,6 +166,10 @@ app.post('/orders/:id/update', requireStaff, async (req, res) => {
 
     if (result === "ORDER_NOT_FOUND") {
         return res.send("Order not found")
+    }
+
+    if (newStatus === "Ready" && previousOrder.status !== "Ready") {
+        await generateInvoice(result)
     }
 
     res.redirect('/orders')
