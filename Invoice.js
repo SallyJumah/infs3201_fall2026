@@ -174,7 +174,7 @@ export async function generateInvoice(order) {
     const pdfBytes = await pdf.save();
 
     await fs.writeFile(
-        "evidence/llm-generated-invoice.pdf",
+        "evidence/order-invoice.pdf",
         pdfBytes
     );
 }

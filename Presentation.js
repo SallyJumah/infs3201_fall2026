@@ -5,6 +5,7 @@ import {engine} from "express-handlebars"
 import cookieParser from "cookie-parser"
 import * as session from "./Session.js"
 import { generateInvoice } from "./Invoice.js"
+import { sendReadyEmail } from "./Email.js";
 
 
 const app = express()
@@ -149,31 +150,37 @@ app.get('/orders/:id/update', requireStaff, async (req, res) => {
 })
 
 app.post('/orders/:id/update', requireStaff, async (req, res) => {
-    const orderId = req.params.id
-    const newStatus = req.body.status
+    const orderId = req.params.id;
+    const newStatus = req.body.status;
 
-    const previousOrder = await business.BusinessViewOrder(orderId)
+    const previousOrder = await business.BusinessViewOrder(orderId);
 
     if (previousOrder === "ORDER_NOT_FOUND") {
-        return res.send("Order not found")
+        return res.send("Order not found");
     }
 
-    const result = await business.businessUpdateOrderStatus(orderId, newStatus)
+    const result = await business.businessUpdateOrderStatus(orderId, newStatus);
 
     if (result === "INVALID_STATUS" || result === "INVALID_STATUS_CHANGE") {
-        return res.send("Invalid State")
+        return res.send("Invalid State");
     }
 
     if (result === "ORDER_NOT_FOUND") {
-        return res.send("Order not found")
+        return res.send("Order not found");
     }
 
-    if (newStatus === "Ready" && previousOrder.status !== "Ready") {
-        await generateInvoice(result)
+    if (previousOrder.status === "Washing" && newStatus === "Ready") {
+        await generateInvoice(result);
+
+        const customer = await business.BusinessFindCustomer(result.customer_id);
+
+        if (customer && customer.email) {
+            await sendReadyEmail(result, customer);
+        }
     }
 
-    res.redirect('/orders')
-})
+    res.redirect('/orders');
+});
 
 
 /**
