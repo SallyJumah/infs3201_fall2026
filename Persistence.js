@@ -2,7 +2,7 @@ import "dotenv/config"
 import { MongoClient, ObjectId } from "mongodb"
 
 const client = new MongoClient(process.env.MONGODB_URI)
-const db = client.db("infs3201_fall2026")
+const db = client.db("Assignment5")
 
 async function connectToDatabase() {
     await client.connect()
