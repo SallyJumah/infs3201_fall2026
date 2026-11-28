@@ -2,6 +2,10 @@
 
 {{#if customer}}
     <p>Name: {{customer.name}}</p>
+    {{#if customer.pickupImage}}
+        <h3>Pickup Location Photo:</h3>
+        <img src="/staff-pickup-image/{{customer._id}}" style="max-width: 200px;">
+    {{/if}}
 
     <h3>Orders:</h3>
     <ul>

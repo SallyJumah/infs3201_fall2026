@@ -5,9 +5,10 @@ import {engine} from "express-handlebars"
 import cookieParser from "cookie-parser"
 import * as session from "./Session.js"
 import { generateInvoice } from "./Invoice.js"
-import { sendReadyEmail } from "./Email.js";
-import fileUpload from "express-fileupload";
-import crypto from "crypto";
+import { sendReadyEmail } from "./Email.js"
+import fileUpload from "express-fileupload"
+import crypto from "crypto"
+import fs from "fs"
 
 const app = express()
 const port = 8000
@@ -123,44 +124,75 @@ app.get('/services', async (req, res) => {
 
 
 app.get('/dashboard', requireCustomer, async (req, res) => {
-    const orders = await business.BusinessGetCustomerDashboardOrders(res.locals.email)
+    const orders = await business.BusinessGetCustomerDashboardOrders(res.locals.email);
+    const customer = await business.BusinessFindCustomerByEmail(res.locals.email);
 
     res.render('dashboard', {
-        orders: orders
-    })
-})
+        orders: orders,
+        pickupImage: customer ? customer.pickupImage : null
+    });
+});
+
+
+app.get('/pickup-image', requireCustomer, async (req, res) => {
+    const customer = await business.BusinessFindCustomerByEmail(res.locals.email);
+
+    if (!customer || !customer.pickupImage) {
+        return res.sendStatus(404);
+    }
+
+    res.sendFile(customer.pickupImage, { root: './photos' });
+});
 
 
 app.post('/upload-pickup-image', requireCustomer, async (req, res) => {
     if (!req.files || !req.files.photo) {
-        return res.send("Please select a JPG image.");
+        return res.send("Please select a JPG image.")
     }
 
-    const imageFile = req.files.photo;
+    const imageFile = req.files.photo
 
     if (imageFile.mimetype !== "image/jpeg") {
-        return res.send("Only JPG images are allowed.");
+        return res.send("Only JPG images are allowed.")
     }
 
     if (imageFile.size > 2 * 1024 * 1024) {
-        return res.send("Image must be smaller than 2 MB.");
+        return res.send("Image must be smaller than 2 MB.")
     }
 
-    const customer = await business.BusinessFindCustomerByEmail(res.locals.email);
+    const customer = await business.BusinessFindCustomerByEmail(res.locals.email)
 
     if (!customer) {
-        return res.send("Customer not found.");
+        return res.send("Customer not found.")
     }
 
-    const filename = "customer_" + customer._id + ".jpg";
+    const filename = "customer_" + customer._id + ".jpg"
+    const filePath = "./photos/" + filename
 
-    await imageFile.mv("./photos/" + filename);
+    if (customer.pickupImage) {
+        const oldFilePath = "./photos/" + customer.pickupImage
 
-    await business.BusinessUpdateCustomerImage(customer._id, filename);
+        if (fs.existsSync(oldFilePath)) {
+            fs.unlinkSync(oldFilePath)
+        }
+    }
 
-    res.redirect("/dashboard");
-});
+    await imageFile.mv(filePath)
 
+    await business.BusinessUpdateCustomerImage(customer._id, filename)
+
+    res.redirect("/dashboard")
+})
+
+app.get('/staff-pickup-image/:id', requireStaff, async (req, res) => {
+    const customer = await business.BusinessFindCustomer(req.params.id)
+
+    if (!customer || !customer.pickupImage) {
+        return res.sendStatus(404)
+    }
+
+    res.sendFile(customer.pickupImage, { root: './photos' })
+})
 
 app.get('/orders', requireStaff, async (req, res) => {
     const orders = await business.BusinessViewAllOrders()

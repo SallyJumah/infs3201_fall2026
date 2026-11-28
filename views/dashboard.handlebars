@@ -20,6 +20,11 @@
 
 <h2>Pickup Location Photo</h2>
 
+{{#if pickupImage}}
+    <h3>Your Pickup Location Photo</h3>
+    <img src="/pickup-image" style="max-width: 200px;">
+{{/if}}
+
 <form action="/upload-pickup-image" method="POST" enctype="multipart/form-data">
     <label>Select a JPG photo:</label>
     <input type="file" name="photo" accept=".jpg,.jpeg" required>
