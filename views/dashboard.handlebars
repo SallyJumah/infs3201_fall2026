@@ -17,3 +17,11 @@
     </tr>
     {{/each}}
 </table>
+
+<h2>Pickup Location Photo</h2>
+
+<form action="/upload-pickup-image" method="POST" enctype="multipart/form-data">
+    <label>Select a JPG photo:</label>
+    <input type="file" name="photo" accept=".jpg,.jpeg" required>
+    <button type="submit">Upload Photo</button>
+</form>

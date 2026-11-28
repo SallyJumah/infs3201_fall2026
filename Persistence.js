@@ -196,3 +196,21 @@ export async function createSessionIndexes() {
         { expireAfterSeconds: 0 }
     )
 }
+
+/**
+ * Saves the pickup image filename for a customer.
+ * @param {string} customerId The customer's MongoDB ID.
+ * @param {string} filename The uploaded image filename.
+ * @returns {Promise<boolean>} Whether the customer was updated.
+ */
+export async function persistenceUpdateCustomerImage(customerId, filename) {
+    const database = await connectToDatabase();
+
+    const result = await database.collection("customers").updateOne(
+        { _id: toObjectId(customerId) },
+        { $set: { pickupImage: filename } }
+    );
+
+    return result.matchedCount > 0;
+}
+

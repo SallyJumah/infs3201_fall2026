@@ -6,7 +6,9 @@ import {
     findAllOrders,
     findCustomerbyPhone,
     findCustomerByEmail,
-findStaffByEmail
+findStaffByEmail,
+persistenceUpdateCustomerImage,
+
 } from "./Persistence.js"
 import * as session from "./Session.js"
 
@@ -322,4 +324,23 @@ export async function BusinessGetCustomerDashboardOrders(email) {
     }
 
     return await BusinessCustomerOrdersWithTotal(customer._id)
+}
+
+/**
+ * Updates a customer's pickup location image.
+ * @param {string} customerId The customer ID.
+ * @param {string} filename The image filename.
+ * @returns {Promise<boolean>} Whether the update succeeded.
+ */
+export async function BusinessUpdateCustomerImage(customerId, filename) {
+    return await persistenceUpdateCustomerImage(customerId, filename);
+}
+
+/**
+ * Finds a customer using their email address.
+ * @param {string} email The customer's email address.
+ * @returns {Promise<Object|null>} The customer or null.
+ */
+export async function BusinessFindCustomerByEmail(email) {
+    return await findCustomerByEmail(email);
 }

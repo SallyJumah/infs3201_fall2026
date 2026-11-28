@@ -6,7 +6,8 @@ import cookieParser from "cookie-parser"
 import * as session from "./Session.js"
 import { generateInvoice } from "./Invoice.js"
 import { sendReadyEmail } from "./Email.js";
-
+import fileUpload from "express-fileupload";
+import crypto from "crypto";
 
 const app = express()
 const port = 8000
@@ -16,6 +17,10 @@ app.set('view engine', 'handlebars')
 app.set('views', './views')
 
 app.use(express.urlencoded({ extended: true }))
+app.use(fileUpload({
+    limits: { fileSize: 2 * 1024 * 1024 },
+    abortOnLimit: true
+}));
 app.use(cookieParser())
 app.use(express.static('public', { index: false }))
 
@@ -124,6 +129,37 @@ app.get('/dashboard', requireCustomer, async (req, res) => {
         orders: orders
     })
 })
+
+
+app.post('/upload-pickup-image', requireCustomer, async (req, res) => {
+    if (!req.files || !req.files.photo) {
+        return res.send("Please select a JPG image.");
+    }
+
+    const imageFile = req.files.photo;
+
+    if (imageFile.mimetype !== "image/jpeg") {
+        return res.send("Only JPG images are allowed.");
+    }
+
+    if (imageFile.size > 2 * 1024 * 1024) {
+        return res.send("Image must be smaller than 2 MB.");
+    }
+
+    const customer = await business.BusinessFindCustomerByEmail(res.locals.email);
+
+    if (!customer) {
+        return res.send("Customer not found.");
+    }
+
+    const filename = "customer_" + customer._id + ".jpg";
+
+    await imageFile.mv("./photos/" + filename);
+
+    await business.BusinessUpdateCustomerImage(customer._id, filename);
+
+    res.redirect("/dashboard");
+});
 
 
 app.get('/orders', requireStaff, async (req, res) => {
