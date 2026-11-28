@@ -333,7 +333,7 @@ export async function BusinessGetCustomerDashboardOrders(email) {
  * @returns {Promise<boolean>} Whether the update succeeded.
  */
 export async function BusinessUpdateCustomerImage(customerId, filename) {
-    return await persistenceUpdateCustomerImage(customerId, filename);
+    return await persistenceUpdateCustomerImage(customerId, filename)
 }
 
 /**
@@ -342,5 +342,5 @@ export async function BusinessUpdateCustomerImage(customerId, filename) {
  * @returns {Promise<Object|null>} The customer or null.
  */
 export async function BusinessFindCustomerByEmail(email) {
-    return await findCustomerByEmail(email);
+    return await findCustomerByEmail(email)
 }

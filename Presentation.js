@@ -7,7 +7,6 @@ import * as session from "./Session.js"
 import { generateInvoice } from "./Invoice.js"
 import { sendReadyEmail } from "./Email.js"
 import fileUpload from "express-fileupload"
-import crypto from "crypto"
 import fs from "fs"
 
 const app = express()

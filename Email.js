@@ -1,6 +1,6 @@
 
-import * as nodemailer from "nodemailer";
-import "dotenv/config";
+import * as nodemailer from "nodemailer"
+import "dotenv/config"
 
 /**
  * Sends an email to the customer with the order invoice attached.
@@ -18,14 +18,14 @@ export async function sendReadyEmail(order, customer) {
             user: process.env.SMTP_USER,
             pass: process.env.SMTP_PASS
         }
-    });
+    })
 
     let body = `
         <h1>Your Laundry is Ready!</h1>
         <p>Your laundry order is ready for collection or delivery.</p>
         <p>Order Number: ${order._id}</p>
         <p>Please find your invoice attached.</p>
-    `;
+    `
 
     let result = await transporter.sendMail({
         from: process.env.SMTP_FROM,
@@ -38,9 +38,9 @@ export async function sendReadyEmail(order, customer) {
                 path: "evidence/order-invoice.pdf"
             }
         ]
-    });
+    })
 
-    console.log(result);
+    console.log(result)
 
-    return result;
+    return result
 }
